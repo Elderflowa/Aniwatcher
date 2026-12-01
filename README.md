@@ -7,7 +7,7 @@ Log in with AniList and get one page that shows every show you can catch up on, 
 - 🟢 **+7 new eps**: shows you're watching (or paused) that have aired more episodes than you've seen
 - 🟣 **2 new seasons**: shows you finished that have sequels out (or airing) which you haven't started
 
-**Live site:** https://elderflowa.github.io/Aniwatcher/
+**Live site:** https://anime.eldr.uk/
 
 ---
 
@@ -39,14 +39,14 @@ You only need to do this once, and you need your own AniList API client because 
 
 1. **Create an AniList client** at <https://anilist.co/settings/developer> → *Create New Client*.
    - **Name:** anything, for example `Aniwatcher`
-   - **Redirect URL:** `https://elderflowa.github.io/Aniwatcher/` (exactly, including the trailing slash)
+   - **Redirect URL:** `https://anime.eldr.uk/` (exactly, including the trailing slash)
 2. **Put the Client ID in [`docs/config.js`](docs/config.js)** and commit:
    ```js
    window.APP_CONFIG = { clientId: "12345" };
    ```
 3. **Turn on Pages:** repo → *Settings* → *Pages* → *Deploy from a branch* → `main` / `/docs`.
 
-Open <https://elderflowa.github.io/Aniwatcher/> and click **Log in with AniList**.
+Open <https://anime.eldr.uk/> and click **Log in with AniList**.
 
 ## Or run it with Docker
 
