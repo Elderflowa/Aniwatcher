@@ -1,13 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.anilist.co data:; connect-src https://graphql.anilist.co; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://*.anilist.co data:; connect-src https://graphql.anilist.co; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark light">
   <title>Aniwatcher</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700&display=swap">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
   <script src="config.js"></script>
 </head>
@@ -36,6 +40,7 @@
       <h1 class="brand"><img src="favicon.svg" alt="">Aniwatcher</h1>
       <div class="spacer"></div>
       <div id="user" class="user"></div>
+      <button id="theme" class="btn ghost icon" title="Toggle light/dark mode" aria-label="Toggle light/dark mode"></button>
       <button id="refresh" class="btn" title="Re-fetch from AniList">Refresh</button>
       <button id="logout" class="btn ghost">Log out</button>
     </div>

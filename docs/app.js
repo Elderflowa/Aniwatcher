@@ -9,6 +9,7 @@
     cache: 'catchup.cache',
     lang: 'catchup.lang',
     sort: 'catchup.sort',
+    theme: 'catchup.theme',
   };
 
   const $ = (s) => document.querySelector(s);
@@ -299,21 +300,16 @@
     const noun = allMovies ? ['new movie', 'new movies'] : ['new season', 'new seasons'];
     const fe = it.fromEntry;
     const lines = it.seasons.map(seasonLine);
-    const cut = lines.length > 4 ? 3 : lines.length;
-    const list = `<ul class="seasons">${lines.slice(0, cut).join('')}</ul>` +
-      (cut < lines.length
-        ? `<details class="more"><summary>${lines.length - cut} more</summary><ul class="seasons">${lines.slice(cut).join('')}</ul></details>`
-        : '');
     const upcoming = it.upcoming.length
       ? `<div class="soon">Also announced: ${it.upcoming.map((s) => `${esc(title(s.media))} (${esc(seasonLabel(s.media))})`).join(', ')}</div>`
       : '';
+    const details = `<details class="more"><summary>Expand for details</summary><ul class="seasons">${lines.join('')}</ul>${upcoming}</details>`;
     return `<article class="card ${it.airing ? 'is-airing' : ''}">
       ${cover(it.from)}
       <div class="body">
         <h3><a href="${esc(it.from.siteUrl)}" target="_blank" rel="noopener">${esc(title(it.from))}</a></h3>
         <div class="meta"><span>You finished this${fe && fe.progress ? ' &middot; ' + fe.progress + ' eps' : ''}</span>${it.airing ? '<span class="live">Airing</span>' : ''}</div>
-        ${list}
-        ${upcoming}
+        ${details}
       </div>
       <div class="badge seasons"><b>${it.count}</b><small>${noun[it.count === 1 ? 0 : 1]}</small></div>
     </article>`;
@@ -367,6 +363,20 @@
     $('#genres').innerHTML =
       `<button class="chip ${none ? 'on' : ''}" data-genre="">All</button>` +
       shown.map((g) => `<button class="chip ${state.genres.has(g) ? 'on' : ''}" data-genre="${esc(g)}">${esc(g)} <small>${have.get(g)}</small></button>`).join('');
+  }
+
+  /* ---------- Theme ---------- */
+
+  function paintTheme() {
+    const b = $('#theme');
+    if (b) b.textContent = document.documentElement.dataset.theme === 'light' ? '\u263E' : '\u2600';
+  }
+
+  function toggleTheme() {
+    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem(K.theme, next); } catch (_) { /* blocked: just not remembered */ }
+    paintTheme();
   }
 
   /* ---------- Screens & events ---------- */
@@ -423,6 +433,7 @@
     $('#sort').addEventListener('change', (e) => { state.sort = e.target.value; localStorage.setItem(K.sort, state.sort); render(); });
     $('#lang').value = state.lang;
     $('#lang').addEventListener('change', (e) => { state.lang = e.target.value; localStorage.setItem(K.lang, state.lang); render(); });
+    $('#theme').addEventListener('click', toggleTheme);
     $('#refresh').addEventListener('click', () => refresh(true));
     $('#logout').addEventListener('click', () => { logout(); location.reload(); });
   }
@@ -430,6 +441,7 @@
   async function boot() {
     captureToken();
     bind();
+    paintTheme();
     const token = getToken();
     if (!token) return showLogin((window.APP_CONFIG || {}).clientId);
     showApp();
