@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.anilist.co data:; connect-src https://graphql.anilist.co; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Anime Catch-up</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+</head>
+<body>
+
+<div id="login" class="login hidden">
+  <div class="login-box">
+    <h1>Anime Catch-up</h1>
+    <p>See at a glance which anime on your AniList have new episodes or new seasons waiting for you.</p>
+    <a id="login-btn" class="btn primary hidden" href="#">Log in with AniList</a>
+
+    <div id="setup" class="setup hidden">
+      <p><b>Not set up yet.</b> One-time step:</p>
+      <ol>
+        <li>Go to <a href="https://anilist.co/settings/developer" target="_blank" rel="noopener">anilist.co/settings/developer</a> and click <i>Create New Client</i>.</li>
+        <li>Set the Redirect URL to exactly: <code id="redirect"></code></li>
+        <li>Put the Client ID in your <code>.env</code> as <code>ANILIST_CLIENT_ID=...</code> and run <code>docker compose up -d</code>.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <header class="top">
+    <div class="row">
+      <h1>Anime Catch-up</h1>
+      <div class="spacer"></div>
+      <div id="user" class="user"></div>
+      <button id="refresh" class="btn" title="Re-fetch from AniList">Refresh</button>
+      <button id="logout" class="btn ghost">Log out</button>
+    </div>
+    <p id="summary" class="summary"></p>
+    <div class="row controls">
+      <div id="views" class="seg">
+        <button data-view="all" class="on">All</button>
+        <button data-view="episodes">New episodes</button>
+        <button data-view="seasons">New seasons</button>
+      </div>
+      <div class="spacer"></div>
+      <label>Sort
+        <select id="sort">
+          <option value="recent">Newest &amp; airing first</option>
+          <option value="most">Most to catch up</option>
+          <option value="title">A–Z</option>
+        </select>
+      </label>
+      <label>Titles
+        <select id="lang">
+          <option value="romaji">Romaji</option>
+          <option value="english">English</option>
+        </select>
+      </label>
+    </div>
+    <div id="genres" class="genres"></div>
+  </header>
+
+  <main>
+    <div id="status" class="status hidden"></div>
+    <div id="error" class="error hidden"></div>
+    <section id="list" class="grid"></section>
+
+    <section id="soon" class="hidden">
+      <h2>Announced, not out yet</h2>
+      <div id="soon-list" class="grid small"></div>
+    </section>
+  </main>
+</div>
+
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

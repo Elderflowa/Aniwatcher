@@ -1,0 +1,9 @@
+services:
+  anilist-catchup:
+    build: .
+    container_name: anilist-catchup
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      ANILIST_CLIENT_ID: ${ANILIST_CLIENT_ID:-}
