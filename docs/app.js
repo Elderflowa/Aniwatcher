@@ -284,12 +284,12 @@
       const nx = nextIn(m);
       if (nx) info += ` &middot; ${esc(nx)}`;
     } else {
-      info = `${m.episodes ? plural(m.episodes, 'ep', 'eps') : 'eps ?'} &middot; finished`;
+      info = `${m.episodes ? plural(m.episodes, 'ep', 'eps') : 'eps ?'} &middot; complete`;
     }
     return `<li>
       <a href="${esc(m.siteUrl)}" target="_blank" rel="noopener">${esc(title(m))}</a>
       <span class="tag">${esc(FORMAT_LABEL[m.format] || m.format)}</span>
-      ${s.planned ? '<span class="tag plan">On your planning list</span>' : ''}
+      ${s.planned ? '<span class="note">on your planning list</span>' : ''}
       <span class="info">${info}</span>
     </li>`;
   }
@@ -298,6 +298,12 @@
     const allMovies = it.seasons.every((s) => s.media.format === 'MOVIE');
     const noun = allMovies ? ['new movie', 'new movies'] : ['new season', 'new seasons'];
     const fe = it.fromEntry;
+    const lines = it.seasons.map(seasonLine);
+    const cut = lines.length > 4 ? 3 : lines.length;
+    const list = `<ul class="seasons">${lines.slice(0, cut).join('')}</ul>` +
+      (cut < lines.length
+        ? `<details class="more"><summary>${lines.length - cut} more</summary><ul class="seasons">${lines.slice(cut).join('')}</ul></details>`
+        : '');
     const upcoming = it.upcoming.length
       ? `<div class="soon">Also announced: ${it.upcoming.map((s) => `${esc(title(s.media))} (${esc(seasonLabel(s.media))})`).join(', ')}</div>`
       : '';
@@ -305,8 +311,8 @@
       ${cover(it.from)}
       <div class="body">
         <h3><a href="${esc(it.from.siteUrl)}" target="_blank" rel="noopener">${esc(title(it.from))}</a></h3>
-        <div class="meta"><span>You finished this${fe && fe.progress ? ' (' + fe.progress + ' eps)' : ''}</span>${it.airing ? '<span class="live">Airing</span>' : ''}</div>
-        <ul class="seasons">${it.seasons.map(seasonLine).join('')}</ul>
+        <div class="meta"><span>You finished this${fe && fe.progress ? ' &middot; ' + fe.progress + ' eps' : ''}</span>${it.airing ? '<span class="live">Airing</span>' : ''}</div>
+        ${list}
         ${upcoming}
       </div>
       <div class="badge seasons"><b>${it.count}</b><small>${noun[it.count === 1 ? 0 : 1]}</small></div>
@@ -332,9 +338,10 @@
     renderGenres(CatchUp.genreCounts(all));
 
     $('#summary').innerHTML =
-      `<b>${plural(c.episodes.length, 'show', 'shows')}</b> with <b>${c.totalNewEps}</b> new episodes &middot; ` +
-      `<b>${plural(c.seasons.length, 'franchise', 'franchises')}</b> with new seasons &middot; ${c.caughtUp} caught up` +
-      (state.fetchedAt ? ` <span class="muted">&middot; updated ${new Date(state.fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>` : '');
+      `<b>${c.totalNewEps}</b> new episodes across <b>${plural(c.episodes.length, 'show', 'shows')}</b>, ` +
+      `and new seasons waiting in <b>${plural(c.seasons.length, 'franchise', 'franchises')}</b>.` +
+      (c.caughtUp ? ` ${c.caughtUp} more are caught up.` : '') +
+      (state.fetchedAt ? ` <span class="muted">Updated ${new Date(state.fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.</span>` : '');
 
     const sel = state.genres;
     const pick = (items) => CatchUp.sortItems(CatchUp.filterByGenres(items, sel), state.sort, state.lang);
@@ -400,9 +407,9 @@
       const b = ev.target.closest('.chip');
       if (!b) return;
       const g = b.dataset.genre;
-      if (!g) state.genres.clear();
-      else if (state.genres.has(g)) state.genres.delete(g);
-      else state.genres.add(g);
+      const same = state.genres.has(g);
+      state.genres.clear();
+      if (g && !same) state.genres.add(g); // one genre at a time, click again to clear
       render();
     });
     $('#views').addEventListener('click', (ev) => {

@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://*.anilist.co data:; connect-src https://graphql.anilist.co; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>Anime Catch-up</title>
+  <meta name="color-scheme" content="dark light">
+  <title>Aniwatcher</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script src="config.js"></script>
 </head>
@@ -13,7 +15,7 @@
 
 <div id="login" class="login hidden">
   <div class="login-box">
-    <h1>Anime Catch-up</h1>
+    <h1 class="brand"><img src="favicon.svg" alt="">Aniwatcher</h1>
     <p>See at a glance which anime on your AniList have new episodes or new seasons waiting for you.</p>
     <a id="login-btn" class="btn primary hidden" href="#">Log in with AniList</a>
 
@@ -31,7 +33,7 @@
 <div id="app" class="hidden">
   <header class="top">
     <div class="row">
-      <h1>Anime Catch-up</h1>
+      <h1 class="brand"><img src="favicon.svg" alt="">Aniwatcher</h1>
       <div class="spacer"></div>
       <div id="user" class="user"></div>
       <button id="refresh" class="btn" title="Re-fetch from AniList">Refresh</button>
