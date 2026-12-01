@@ -221,6 +221,8 @@
       ${u.avatar && u.avatar.medium ? `<img src="${esc(u.avatar.medium)}" alt="">` : ''}<span>${esc(u.name)}</span></a>`;
   }
 
+  // Only these genres get a toggle (edit this list to change them).
+  const MAIN_GENRES = ['Action', 'Comedy', 'Drama', 'Fantasy', 'Romance'];
   const FORMAT_LABEL = { TV: 'TV', TV_SHORT: 'Short', MOVIE: 'Movie', OVA: 'OVA', ONA: 'ONA' };
   const title = (m) => CatchUp.pickTitle(m.title, state.lang);
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -350,12 +352,14 @@
   }
 
   function renderGenres(counts) {
+    const have = new Map(counts);
+    const shown = MAIN_GENRES.filter((g) => have.has(g));
     // Drop selected genres that no longer exist
-    for (const g of [...state.genres]) if (!counts.some(([n]) => n === g)) state.genres.delete(g);
+    for (const g of [...state.genres]) if (!shown.includes(g)) state.genres.delete(g);
     const none = state.genres.size === 0;
     $('#genres').innerHTML =
       `<button class="chip ${none ? 'on' : ''}" data-genre="">All</button>` +
-      counts.map(([g, n]) => `<button class="chip ${state.genres.has(g) ? 'on' : ''}" data-genre="${esc(g)}">${esc(g)} <small>${n}</small></button>`).join('');
+      shown.map((g) => `<button class="chip ${state.genres.has(g) ? 'on' : ''}" data-genre="${esc(g)}">${esc(g)} <small>${have.get(g)}</small></button>`).join('');
   }
 
   /* ---------- Screens & events ---------- */

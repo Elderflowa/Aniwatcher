@@ -51,7 +51,7 @@ code { background: var(--panel-2); padding: 1px 6px; border-radius: 5px; font-si
   position: sticky; top: 0; z-index: 5;
   background: rgba(15, 18, 24, .94); backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--line);
-  padding: 14px max(16px, calc((100% - 1200px) / 2)) 10px;
+  padding: 14px 24px 10px;
 }
 .top h1 { font-size: 1.25rem; margin: 0; }
 .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -83,15 +83,15 @@ select {
 .chip.on { background: var(--accent); border-color: var(--accent); color: #07111f; font-weight: 600; }
 
 /* content */
-main { padding: 18px max(16px, calc((100% - 1200px) / 2)) 60px; }
+main { padding: 18px 24px 60px; }
 main h2 { font-size: 1.05rem; color: var(--muted); margin: 36px 0 12px; font-weight: 600; }
 .status, .error, .empty { padding: 14px 16px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); }
 .error { color: #ffb4b4; border-color: #6b2c2c; background: #2a1717; margin-bottom: 12px; }
 .empty { grid-column: 1 / -1; text-align: center; padding: 40px 16px; }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 14px; margin-top: 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(480px, 1fr)); gap: 14px; margin-top: 12px; }
 .grid.small { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
-@media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .top, main { padding-left: 14px; padding-right: 14px; } }
 
 .card {
   position: relative; display: flex; gap: 14px; min-height: 140px;
