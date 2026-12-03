@@ -295,8 +295,8 @@
     const a = it.laterAvail || 0;
     const u = it.laterSoon || 0;
     if (!a && !u) return '';
-    if (a) return `<span class="pill seasons" title="Later seasons of this show are out">+${a} ${a === 1 ? 'season' : 'seasons'}</span>`;
-    return `<span class="pill seasons dim" title="A later season is announced">${u} announced</span>`;
+    if (a) return `<span class="pill later" title="Later seasons of this show are out">+${a} ${a === 1 ? 'season' : 'seasons'}</span>`;
+    return `<span class="pill later dim" title="A later season is announced">${u} announced</span>`;
   }
 
   // Wide screens: a full season badge next to the new episodes badge (CSS hides it on phones).

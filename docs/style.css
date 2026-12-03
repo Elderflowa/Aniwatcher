@@ -192,16 +192,16 @@ main h2 { font: 700 1.2rem/1.3 var(--round); color: var(--muted); margin: 44px 0
   display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .03em; line-height: 1;
   padding: 3px 8px; border-radius: 99px; border: 1.5px solid currentColor;
 }
-.pill.seasons { color: var(--seasons); }
+.pill.later { color: var(--seasons); white-space: nowrap; }
 .pill.dim { opacity: .6; }
 .badge.dim { opacity: .55; }
 
 /* phones: small pill in the info row. wide screens: full badge beside the new episodes badge */
 .badges { position: absolute; top: 14px; right: 14px; display: flex; gap: 14px; align-items: flex-start; }
-.badges .badge { position: static; }
-.later-badge { display: none; }
+.badges .badge { position: static; margin: 0; }
+.badge.later-badge { display: none; }
 @media (min-width: 701px) {
-  .later-badge { display: flex; }
+  .badge.later-badge { display: flex; }
   .card.has-later .pill { display: none; }
   .card.has-later .body { padding-right: 144px; }
 }
