@@ -299,13 +299,23 @@
     return `<span class="pill seasons dim" title="A later season is announced">${u} announced</span>`;
   }
 
+  // Wide screens: a full season badge next to the new episodes badge (CSS hides it on phones).
+  function laterBadge(it) {
+    const a = it.laterAvail || 0;
+    const u = it.laterSoon || 0;
+    if (!a && !u) return '';
+    if (a) return `<div class="badge seasons later-badge" title="Later seasons of this show are out"><b>${a}</b><small>${a === 1 ? 'new season' : 'new seasons'}</small></div>`;
+    return `<div class="badge seasons dim later-badge" title="A later season is announced"><b>${u}</b><small>announced</small></div>`;
+  }
+
   function episodeCard(it, pick) {
     const m = it.media;
     const denom = Math.max(it.total || 0, it.aired, 1);
     const seen = (it.progress / denom) * 100;
     const fresh = (it.newEps / denom) * 100;
     const next = it.airing ? nextIn(m) : '';
-    return `<article class="card ${it.airing ? 'is-airing' : ''}">
+    const hasLater = !!(it.laterAvail || it.laterSoon);
+    return `<article class="card ${it.airing ? 'is-airing' : ''} ${hasLater ? 'has-later' : ''}">
       ${rankMark(pick)}
       ${cover(m)}
       <div class="body">
@@ -323,7 +333,10 @@
         </div>
         <div class="plabel">You're on ep <b>${it.progress}</b> &middot; ${it.aired} aired${it.total ? ' of ' + it.total : ''}${next ? ' &middot; ' + esc(next) : ''}</div>
       </div>
-      <div class="badge eps"><b>+${it.newEps}</b><small>${it.newEps === 1 ? 'new ep' : 'new eps'}</small></div>
+      <div class="badges">
+        ${laterBadge(it)}
+        <div class="badge eps"><b>+${it.newEps}</b><small>${it.newEps === 1 ? 'new ep' : 'new eps'}</small></div>
+      </div>
     </article>`;
   }
 
