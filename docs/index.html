@@ -10,10 +10,10 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700&display=swap">
-  <script src="theme.js?v=20261203c"></script>
-  <link rel="stylesheet" href="style.css?v=20261203c">
-  <script src="config.js?v=20261203c"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+  <script src="theme.js?v=20261203d"></script>
+  <link rel="stylesheet" href="style.css?v=20261203d">
+  <script src="config.js?v=20261203d"></script>
 </head>
 <body>
 
@@ -42,8 +42,12 @@
       <div class="spacer"></div>
       <div id="user" class="user"></div>
     </div>
+    <div class="tiles">
+      <button type="button" class="tile eps" data-goto="episodes"><span id="tile-eps-n" class="n">0</span><span id="tile-eps-l" class="l">new episodes</span></button>
+      <button type="button" class="tile sea" data-goto="seasons"><span id="tile-sea-n" class="n">0</span><span id="tile-sea-l" class="l">new seasons</span></button>
+    </div>
     <div class="sumrow">
-      <p id="summary" class="summary"></p>
+      <span id="updated" class="updated"></span>
       <button id="refresh" class="btn" title="Re-fetch from AniList">Refresh</button>
     </div>
     <div class="row controls">
@@ -83,7 +87,7 @@
   </main>
 </div>
 
-<script src="logic.js?v=20261203c"></script>
-<script src="app.js?v=20261203c"></script>
+<script src="logic.js?v=20261203d"></script>
+<script src="app.js?v=20261203d"></script>
 </body>
 </html>

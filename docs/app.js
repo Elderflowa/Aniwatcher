@@ -197,7 +197,8 @@
     const entryById = new Map(state.entries.map((e) => [e.media.id, e]));
     for (const it of episodes) {
       const l = CatchUp.laterSeasons(entryById.get(it.media.id), state.entries, state.nodeMap);
-      it.laterAvail = l.available;
+      it.laterSeasons = l.seasons;
+      it.laterMovies = l.movies;
       it.laterSoon = l.upcoming;
     }
     const { chains } = CatchUp.expandChains(state.entries, state.nodeMap);
@@ -290,53 +291,56 @@
   const rankMark = (pick) => (pick ? `<span class="rank">${pick.rank}</span>` : '');
   const whyLine = (pick) => (pick ? `<div class="why">${esc(pick.why)} &middot; &asymp; ${esc(fmtMinutes(pick.minutes))}</div>` : '');
 
-  // Small season pill in the info row of an episode card (same colour language as the New seasons badge).
-  function laterPill(it) {
-    const a = it.laterAvail || 0;
-    const u = it.laterSoon || 0;
-    if (!a && !u) return '';
-    if (a) return `<span class="pill later" title="Later seasons of this show are out">+${a} ${a === 1 ? 'season' : 'seasons'}</span>`;
-    return `<span class="pill later dim" title="A later season is announced">${u} announced</span>`;
+  /* ---------- Cards ---------- */
+
+  const SVG = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+  const CHIP_ICON = {
+    eps: SVG('<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/>'),
+    sea: SVG('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),
+    mov: SVG('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14M16 5v14"/>'),
+    ann: SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  };
+
+  function chipsHtml(it) {
+    const chips = CatchUp.getChips(it);
+    if (!chips.length) return '';
+    return `<div class="chips">${chips.map((c) => `<span class="chip ${c.type}">${CHIP_ICON[c.type]}${esc(c.text)}</span>`).join('')}</div>`;
   }
 
-  // Wide screens: a full season badge next to the new episodes badge (CSS hides it on phones).
-  function laterBadge(it) {
-    const a = it.laterAvail || 0;
-    const u = it.laterSoon || 0;
-    if (!a && !u) return '';
-    if (a) return `<div class="badge seasons later-badge" title="Later seasons of this show are out"><b>${a}</b><small>${a === 1 ? 'new season' : 'new seasons'}</small></div>`;
-    return `<div class="badge seasons dim later-badge" title="A later season is announced"><b>${u}</b><small>announced</small></div>`;
+  function barHtml(it) {
+    const segs = CatchUp.getProgressSegments(it);
+    if (!segs.length) return '';
+    const label = it.kind === 'episodes' ? `Watched ${it.progress}, new ${it.newEps}` : 'Finished';
+    return `<div class="bar" role="img" aria-label="${esc(label)}">${segs.map((s) => `<span class="${s.kind}" style="flex:${s.flex}"></span>`).join('')}</div>`;
+  }
+
+  let detailsSeq = 0;
+  function detailsHtml(inner) {
+    const id = 'd' + ++detailsSeq;
+    return `<div class="more">
+      <button type="button" class="more-btn" aria-expanded="false" aria-controls="${id}">Expand for details</button>
+      <div id="${id}" class="more-panel hidden">${inner}</div>
+    </div>`;
   }
 
   function episodeCard(it, pick) {
     const m = it.media;
-    const denom = Math.max(it.total || 0, it.aired, 1);
-    const seen = (it.progress / denom) * 100;
-    const fresh = (it.newEps / denom) * 100;
+    const st = CatchUp.getStatus(it);
     const next = it.airing ? nextIn(m) : '';
-    const hasLater = !!(it.laterAvail || it.laterSoon);
-    return `<article class="card ${it.airing ? 'is-airing' : ''} ${hasLater ? 'has-later' : ''}">
+    const meta = [FORMAT_LABEL[m.format] || m.format || '', seasonLabel(m)].filter(Boolean).join(' · ');
+    return `<article class="card ${it.airing ? 'is-airing' : ''}">
       ${rankMark(pick)}
-      ${cover(m)}
-      <div class="body">
-        <h3><a href="${esc(m.siteUrl)}" target="_blank" rel="noopener">${esc(title(m))}</a></h3>
-        <div class="meta">
-          <span>${esc(FORMAT_LABEL[m.format] || m.format || '')}</span>
-          <span>${esc(seasonLabel(m))}</span>
-          ${it.airing ? '<span class="live">Airing</span>' : ''}
-          ${it.status === 'PAUSED' ? '<span class="tag">Paused</span>' : ''}
-          ${laterPill(it)}
+      <div class="card-top">
+        ${cover(m)}
+        <div class="info">
+          <h3 class="title"><a href="${esc(m.siteUrl)}" target="_blank" rel="noopener">${esc(title(m))}</a></h3>
+          <div class="meta"><span>${esc(meta)}</span>${it.airing ? '<span class="live">Airing</span>' : ''}${it.status === 'PAUSED' ? '<span class="tag">Paused</span>' : ''}</div>
+          ${whyLine(pick)}
+          ${barHtml(it)}
+          <div class="meta">${esc(st.lead)}${st.highlight ? ` &middot; <span class="catchup">${esc(st.highlight)}</span>` : ''}${next ? ` &middot; ${esc(next)}` : ''}</div>
         </div>
-        ${whyLine(pick)}
-        <div class="bar" title="Watched ${it.progress}, new ${it.newEps}">
-          <span class="seen" style="width:${seen.toFixed(1)}%"></span><span class="fresh" style="width:${fresh.toFixed(1)}%"></span>
-        </div>
-        <div class="plabel">You're on ep <b>${it.progress}</b> &middot; ${it.aired} aired${it.total ? ' of ' + it.total : ''}${next ? ' &middot; ' + esc(next) : ''}</div>
       </div>
-      <div class="badges">
-        ${laterBadge(it)}
-        <div class="badge eps"><b>+${it.newEps}</b><small>${it.newEps === 1 ? 'new ep' : 'new eps'}</small></div>
-      </div>
+      ${chipsHtml(it)}
     </article>`;
   }
 
@@ -360,34 +364,40 @@
   }
 
   function seasonCard(it, pick) {
-    const allMovies = it.seasons.every((s) => s.media.format === 'MOVIE');
-    const noun = allMovies ? ['new movie', 'new movies'] : ['new season', 'new seasons'];
     const fe = it.fromEntry;
     const lines = it.seasons.map(seasonLine);
     const upcoming = it.upcoming.length
       ? `<div class="soon">Also announced: ${it.upcoming.map((s) => `${esc(title(s.media))} (${esc(seasonLabel(s.media))})`).join(', ')}</div>`
       : '';
-    const details = `<details class="more"><summary>Expand for details</summary><ul class="seasons">${lines.join('')}</ul>${upcoming}</details>`;
     return `<article class="card ${it.airing ? 'is-airing' : ''}">
       ${rankMark(pick)}
-      ${cover(it.from)}
-      <div class="body">
-        <h3><a href="${esc(it.from.siteUrl)}" target="_blank" rel="noopener">${esc(title(it.from))}</a></h3>
-        <div class="meta"><span>You finished this${fe && fe.progress ? ' &middot; ' + fe.progress + ' eps' : ''}</span>${it.airing ? '<span class="live">Airing</span>' : ''}</div>
-        ${whyLine(pick)}
-        ${details}
+      <div class="card-top">
+        ${cover(it.from)}
+        <div class="info">
+          <h3 class="title"><a href="${esc(it.from.siteUrl)}" target="_blank" rel="noopener">${esc(title(it.from))}</a></h3>
+          <div class="meta"><span>You finished${fe && fe.progress ? ' &middot; ' + fe.progress + ' eps' : ''}</span>${it.airing ? '<span class="live">Airing</span>' : ''}</div>
+          ${whyLine(pick)}
+          ${barHtml(it)}
+        </div>
       </div>
-      <div class="badge seasons"><b>${it.count}</b><small>${noun[it.count === 1 ? 0 : 1]}</small></div>
+      ${chipsHtml(it)}
+      ${detailsHtml(`<ul class="season-list">${lines.join('')}</ul>${upcoming}`)}
     </article>`;
   }
 
   function announcedCard(it) {
-    return `<article class="card slim">
-      ${cover(it.from)}
-      <div class="body">
-        <h3><a href="${esc(it.from.siteUrl)}" target="_blank" rel="noopener">${esc(title(it.from))}</a></h3>
-        <ul class="seasons">${it.upcoming.map((s) => `<li>${esc(title(s.media))} <span class="info">${esc(seasonLabel(s.media))}</span></li>`).join('')}</ul>
+    const first = it.upcoming[0];
+    const more = it.upcoming.length - 1;
+    const meta = first ? `${title(first.media)} · ${seasonLabel(first.media)}${more > 0 ? ` (+${more} more)` : ''}` : '';
+    return `<article class="card">
+      <div class="card-top">
+        ${cover(it.from)}
+        <div class="info">
+          <h3 class="title"><a href="${esc(it.from.siteUrl)}" target="_blank" rel="noopener">${esc(title(it.from))}</a></h3>
+          <div class="meta"><span>${esc(meta)}</span></div>
+        </div>
       </div>
+      ${chipsHtml(it)}
     </article>`;
   }
 
@@ -399,10 +409,11 @@
     const all = [...c.episodes, ...c.seasons, ...c.announced];
     renderGenres(CatchUp.genreCounts(all));
 
-    $('#summary').innerHTML =
-      `<b>${c.totalNewEps}</b> new ${c.totalNewEps === 1 ? 'episode' : 'episodes'} and ` +
-      `<b>${c.totalNewSeasons}</b> new ${c.totalNewSeasons === 1 ? 'season' : 'seasons'}.` +
-      (state.fetchedAt ? ` <span class="muted">Updated ${clock(state.fetchedAt)}</span>` : '');
+    $('#tile-eps-n').textContent = c.totalNewEps;
+    $('#tile-eps-l').textContent = c.totalNewEps === 1 ? 'new episode' : 'new episodes';
+    $('#tile-sea-n').textContent = c.totalNewSeasons;
+    $('#tile-sea-l').textContent = c.totalNewSeasons === 1 ? 'new season' : 'new seasons';
+    $('#updated').textContent = state.fetchedAt ? `Updated ${clock(state.fetchedAt)}` : '';
 
     const isNext = state.view === 'next';
     $('#sort').classList.toggle('hidden', isNext);
@@ -514,12 +525,25 @@
       if (e.target.value) state.genres.add(e.target.value); // one genre at a time
       render();
     });
+    const setView = (v) => {
+      state.view = v;
+      document.querySelectorAll('#views button').forEach((x) => x.classList.toggle('on', x.dataset.view === v));
+      render();
+    };
     $('#views').addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-view]');
+      if (b) setView(b.dataset.view);
+    });
+    // the two summary tiles jump to the matching tab
+    document.querySelectorAll('.tile[data-goto]').forEach((t) => t.addEventListener('click', () => setView(t.dataset.goto)));
+    // "Expand for details" disclosure buttons (cards are re-rendered, so delegate)
+    document.addEventListener('click', (ev) => {
+      const b = ev.target.closest('.more-btn');
       if (!b) return;
-      state.view = b.dataset.view;
-      document.querySelectorAll('#views button').forEach((x) => x.classList.toggle('on', x === b));
-      render();
+      const open = b.getAttribute('aria-expanded') !== 'true';
+      b.setAttribute('aria-expanded', String(open));
+      b.textContent = open ? 'Hide details' : 'Expand for details';
+      document.getElementById(b.getAttribute('aria-controls')).classList.toggle('hidden', !open);
     });
     $('#sort').value = state.sort;
     $('#sort').addEventListener('change', (e) => { state.sort = e.target.value; localStorage.setItem(K.sort, state.sort); render(); });

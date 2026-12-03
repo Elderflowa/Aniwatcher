@@ -1,6 +1,6 @@
 :root {
-  --round: "Nunito", ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --round: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --sans: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   /* warm, dim, lamp-lit (default) */
   --bg: #1b1613;
@@ -16,6 +16,11 @@
   --accent: #d9a066;
   --on-accent: #26190d;
   --shadow: 0 2px 8px rgba(0, 0, 0, .35);
+  /* chips + summary tiles: bg / text */
+  --eps-bg: #21322a;  --eps-fg: #a9d8a6;
+  --sea-bg: #3b2b1c;  --sea-fg: #f0b97d;
+  --mov-bg: #2a2a3d;  --mov-fg: #b9b8f0;
+  --ann-bg: #33302c;  --ann-fg: #d2c7bb;
   color-scheme: dark;
 }
 
@@ -27,13 +32,17 @@
   --line: #dccfb8;
   --line-hover: #c4b496;
   --text: #3a2e24;
-  --muted: #84735d;
+  --muted: #6f604b;
   --eps: #55814f;
   --seasons: #b06a26;
   --live: #c4532f;
   --accent: #b06a26;
   --on-accent: #fffaf0;
   --shadow: 0 2px 6px rgba(80, 55, 25, .18);
+  --eps-bg: #dfeadb;  --eps-fg: #2f5a2b;
+  --sea-bg: #f3e0c8;  --sea-fg: #8a4f12;
+  --mov-bg: #e3e2f5;  --mov-fg: #46448a;
+  --ann-bg: #e9e2d8;  --ann-fg: #5e5446;
   color-scheme: light;
 }
 
@@ -101,18 +110,28 @@ button, select { font: inherit; color: inherit; }
 }
 .menu a:hover, .menu button:hover { background: var(--panel-2); color: var(--accent); }
 
-/* summary banner with Refresh beside it */
-.sumrow { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
-.sumrow .btn { flex: none; }
-.summary { flex: 1; margin: 0; color: var(--muted); font-size: .95em; }
-.summary b { color: var(--text); font-weight: 600; }
+/* summary tiles (tap to open the matching tab) + updated time with Refresh */
+.tiles { display: flex; gap: 10px; margin-top: 14px; max-width: 520px; }
+.tile {
+  flex: 1; min-height: 44px; text-align: left; cursor: pointer; border: 0; border-radius: 16px; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.tile .n { font: 700 1.75rem/1 var(--round); }
+.tile .l { font-size: .82rem; }
+.tile.eps { background: var(--eps-bg); color: var(--eps-fg); }
+.tile.sea { background: var(--sea-bg); color: var(--sea-fg); }
+.tile:hover { filter: brightness(1.08); }
+.sumrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.sumrow .btn { flex: none; min-height: 44px; padding: 0 18px; border-radius: 12px; font-weight: 600; }
+.updated { color: var(--muted); font-size: .8rem; }
 
 /* view tabs */
 .controls { margin-top: 12px; gap: 10px 14px; }
-.seg { display: flex; gap: 20px; overflow-x: auto; max-width: 100%; white-space: nowrap; }
+.seg { display: flex; gap: 20px; overflow-x: auto; max-width: 100%; white-space: nowrap; scrollbar-width: none; }
+.seg::-webkit-scrollbar { display: none; }
 .seg button {
-  background: none; border: 0; padding: 4px 0 6px; cursor: pointer; color: var(--muted);
-  border-bottom: 2px solid transparent;
+  background: none; border: 0; padding: 0; min-height: 44px; cursor: pointer; color: var(--muted);
+  border-bottom: 2px solid transparent; font-weight: 600;
 }
 .seg button:hover { color: var(--text); }
 .seg button.on { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
@@ -122,7 +141,7 @@ button, select { font: inherit; color: inherit; }
 select {
   -webkit-appearance: none; appearance: none;
   background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a8176' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
-  border: 1px solid var(--line); border-radius: 8px; padding: 6px 28px 6px 12px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 12px; padding: 0 28px 0 12px; min-height: 44px; cursor: pointer;
   font-size: .92em; min-width: 0; max-width: 100%;
 }
 
@@ -135,10 +154,9 @@ main h2 { font: 700 1.2rem/1.3 var(--round); color: var(--muted); margin: 44px 0
 .empty { grid-column: 1 / -1; text-align: center; padding: 48px 16px; font-family: var(--round); font-size: 1.1rem; }
 
 .grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(480px, 1fr));
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: 16px; margin-top: 12px; align-items: start;
 }
-.grid.small { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
 @media (max-width: 700px) {
   .controls .spacer { display: none; }
   .seg, .pickers { flex: 1 1 100%; }
@@ -150,23 +168,34 @@ main h2 { font: 700 1.2rem/1.3 var(--round); color: var(--muted); margin: 44px 0
 }
 
 .card {
-  position: relative; display: flex; gap: 16px;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px;
+  position: relative; display: flex; flex-direction: column; gap: 14px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 14px;
   transition: border-color .15s;
 }
 .card:hover { border-color: var(--line-hover); }
-.card.slim { opacity: .88; }
-.cover { flex: none; width: 90px; height: 128px; border-radius: 5px; overflow: hidden; display: block; box-shadow: var(--shadow); }
-.card.slim .cover { width: 52px; height: 74px; }
+.card-top { display: flex; gap: 14px; }
+.cover { flex: none; width: 68px; height: 98px; border-radius: 10px; overflow: hidden; display: block; box-shadow: var(--shadow); }
 .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; padding-right: 66px; }
-.card.slim .body { padding-right: 0; }
-.body h3 { margin: 0; font: 600 .95rem/1.3 var(--round); }
-.meta { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--muted); font-size: .85em; }
+.info { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
+.title { margin: 0; font: 600 17px/1.25 var(--round); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.meta { display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--muted); font-size: 13px; }
+.catchup { color: var(--eps); font-weight: 600; }
 .live { color: var(--live); font-weight: 600; }
 .live::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--live); margin-right: 5px; vertical-align: 1px; }
 .tag { font-size: .7em; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .note { font-size: .8em; font-style: italic; color: var(--muted); }
+
+/* chips: what's new, several per card */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 16px;
+  font-size: 13px; font-weight: 600;
+}
+.chip svg { width: 14px; height: 14px; flex: none; }
+.chip.eps { background: var(--eps-bg); color: var(--eps-fg); }
+.chip.sea { background: var(--sea-bg); color: var(--sea-fg); }
+.chip.mov { background: var(--mov-bg); color: var(--mov-fg); }
+.chip.ann { background: var(--ann-bg); color: var(--ann-fg); }
 
 /* Next Up: rank marker and the reason it was picked */
 .rank {
@@ -176,55 +205,25 @@ main h2 { font: 700 1.2rem/1.3 var(--round); color: var(--muted); margin: 44px 0
 }
 .why { font-size: .85em; color: var(--accent); }
 
-/* the at-a-glance count: a round stamp with a small label under it */
-.badge {
-  position: absolute; top: 14px; right: 14px; width: 62px;
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
-}
-.badge b {
-  display: grid; place-items: center; min-width: 52px; height: 52px; padding: 0 8px; border-radius: 26px;
-  font: 700 1.3rem/1 var(--round); border: 1.5px solid currentColor;
-}
-.badge small { font-size: .68rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); text-align: center; line-height: 1.15; }
-.badge.eps b { color: var(--eps); }
-.badge.seasons b { color: var(--seasons); }
-.pill {
-  display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .03em; line-height: 1;
-  padding: 3px 8px; border-radius: 99px; border: 1.5px solid currentColor;
-}
-.pill.later { color: var(--seasons); white-space: nowrap; }
-.pill.dim { opacity: .6; }
-.badge.dim { opacity: .55; }
+/* progress: watched (grey) | aired but unwatched (green) | not aired yet (the track) */
+.bar { display: flex; gap: 2px; height: 6px; border-radius: 3px; overflow: hidden; background: var(--line); margin: 2px 0; }
+.bar .watched { background: var(--muted); opacity: .7; }
+.bar .new { background: var(--eps); }
+.bar .unaired { background: transparent; }
 
-/* phones: small pill in the info row. wide screens: full badge beside the new episodes badge */
-.badges { position: absolute; top: 14px; right: 14px; display: flex; gap: 14px; align-items: flex-start; }
-.badges .badge { position: static; margin: 0; }
-.badge.later-badge { display: none; }
-@media (min-width: 701px) {
-  .badge.later-badge { display: flex; }
-  .card.has-later .pill { display: none; }
-  .card.has-later .body { padding-right: 144px; }
-}
-
-/* progress: watched | new | not aired yet */
-.bar { height: 6px; border-radius: 99px; background: var(--panel-2); overflow: hidden; display: flex; margin-top: 8px; }
-.bar .seen { background: var(--muted); opacity: .7; }
-.bar .fresh { background: var(--eps); }
-.plabel { font-size: .85em; color: var(--muted); }
-.plabel b { color: var(--text); font-weight: 600; }
-
-.seasons { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.seasons li { font-size: .92em; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 9px; }
-.seasons li > a { font-weight: 600; }
-.seasons .info { color: var(--muted); font-size: .88em; }
+.season-list { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.season-list li { font-size: .92em; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 9px; }
+.season-list li > a { font-weight: 600; }
+.season-list .info { color: var(--muted); font-size: .88em; }
 
 /* expandable season/movie list */
-.more { margin-top: 2px; }
-.more summary { cursor: pointer; color: var(--muted); font-size: .85em; width: fit-content; list-style: none; user-select: none; }
-.more summary::-webkit-details-marker { display: none; }
-.more summary::before { content: "\25B8"; display: inline-block; margin-right: 6px; transition: transform .15s; }
-.more[open] summary::before { transform: rotate(90deg); }
-.more summary:hover { color: var(--accent); }
-.more[open] summary { margin-bottom: 6px; }
+.more-btn {
+  background: none; border: 0; padding: 0 2px; min-height: 44px; margin: -8px 0 -8px; cursor: pointer;
+  color: var(--muted); font-size: 13px; font-weight: 600;
+}
+.more-btn:hover { color: var(--accent); }
+.more-btn::before { content: "\25B8"; display: inline-block; margin-right: 6px; transition: transform .15s; }
+.more-btn[aria-expanded="true"]::before { transform: rotate(90deg); }
+.more-panel { padding-top: 4px; }
 .soon { font-size: .82em; color: var(--muted); margin-top: 6px; }
 

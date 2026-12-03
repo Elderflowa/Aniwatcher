@@ -163,4 +163,51 @@ const entry = (status, progress, m) => ({ status, progress, media: m });
   assert.equal(r.upcoming, 1);
 }
 
+// card helpers: chips, progress bar, status line
+{
+  const eps = (o) => ({ kind: 'episodes', progress: 0, newEps: 0, aired: 0, total: null, ...o });
+  const types = (it) => C.getChips(it).map((c) => c.type);
+  const texts = (it) => C.getChips(it).map((c) => c.text);
+
+  // both episodes and seasons, in fixed order, plural wording
+  assert.deepEqual(texts(eps({ newEps: 16, laterSeasons: 1 })), ['16 new episodes', '1 new season']);
+  assert.deepEqual(texts(eps({ newEps: 1, laterSeasons: 2 })), ['1 new episode', '2 new seasons']);
+  // all four at once keep the order episodes, seasons, movie, announced
+  assert.deepEqual(types(eps({ newEps: 3, laterSeasons: 1, laterMovies: 1, laterSoon: 1 })), ['eps', 'sea', 'mov', 'ann']);
+  // zero counts produce no chip at all
+  assert.deepEqual(C.getChips(eps({ newEps: 0 })), []);
+
+  // season items: only seasons / only a movie / movies plural / announced extra
+  const sm = (fmt) => ({ media: { format: fmt } });
+  assert.deepEqual(texts({ kind: 'seasons', seasons: [sm('TV'), sm('TV')], upcoming: [] }), ['2 new seasons']);
+  assert.deepEqual(texts({ kind: 'seasons', seasons: [sm('MOVIE')], upcoming: [] }), ['New movie']);
+  assert.deepEqual(texts({ kind: 'seasons', seasons: [sm('MOVIE'), sm('MOVIE')], upcoming: [] }), ['2 new movies']);
+  assert.deepEqual(types({ kind: 'seasons', seasons: [sm('TV'), sm('MOVIE')], upcoming: [{}] }), ['sea', 'mov', 'ann']);
+  // announced item
+  assert.deepEqual(texts({ kind: 'announced', upcoming: [{}] }), ['Announced']);
+
+  // progress segments
+  const kinds = (it) => C.getProgressSegments(it).map((s) => s.kind + ':' + s.flex);
+  assert.deepEqual(kinds(eps({ progress: 11, newEps: 13, aired: 24, total: 24 })), ['watched:11', 'new:13']);
+  assert.deepEqual(kinds(eps({ progress: 0, newEps: 16, aired: 16, total: 16 })), ['new:16']); // not started
+  assert.deepEqual(kinds(eps({ progress: 4, newEps: 4, aired: 8, total: 12 })), ['watched:4', 'new:4', 'unaired:4']); // airing
+  assert.deepEqual(kinds({ kind: 'seasons' }), ['watched:1']); // finished
+  assert.deepEqual(kinds({ kind: 'announced' }), []); // announced: no bar
+
+  // status line
+  assert.deepEqual(C.getStatus(eps({ progress: 11, newEps: 13, aired: 24, total: 24 })), { lead: 'Ep 11 of 24 aired', highlight: '13 to catch up' });
+  assert.deepEqual(C.getStatus(eps({ progress: 0, newEps: 16, aired: 16, total: 16 })), { lead: 'Not started \u00b7 16 aired of 16', highlight: '' });
+  assert.deepEqual(C.getStatus(eps({ progress: 4, newEps: 4, aired: 8, total: 12 })).lead, 'Ep 4 of 8 aired (12 total)');
+
+  // laterSeasons splits movies from seasons
+  const mk2 = (id, status, format, rel) => ({ id, type: 'ANIME', format, status, episodes: 1, genres: [],
+    relations: { edges: rel ? [{ relationType: 'SEQUEL', node: rel }] : [] } });
+  const mv = mk2(2, 'FINISHED', 'MOVIE', null);
+  const base = { status: 'CURRENT', progress: 1, media: mk2(1, 'FINISHED', 'TV', mv) };
+  const lr = C.laterSeasons(base, [base], {});
+  assert.equal(lr.movies, 1);
+  assert.equal(lr.seasons, 0);
+  assert.equal(lr.available, 1);
+}
+
 console.log('all logic tests passed');

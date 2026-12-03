@@ -140,7 +140,8 @@
     const listMap = new Map(entries.map((e) => [e.media.id, e]));
     const seen = new Set([entry.media.id]);
     const missing = [];
-    let available = 0;
+    let seasons = 0;
+    let movies = 0;
     let upcoming = 0;
     const queue = sequelsOf(entry.media).slice();
     while (queue.length) {
@@ -151,14 +152,77 @@
       const full = le ? le.media : (nodeMap && nodeMap[n.id]) || (n.relations ? n : null);
       const done = le && le.status === 'COMPLETED';
       if (!done) {
-        const c = classify(full || n);
-        if (c === 'available') available++;
+        const m = full || n;
+        const c = classify(m);
+        if (c === 'available') { if (m.format === 'MOVIE') movies++; else seasons++; }
         else if (c === 'upcoming') upcoming++;
       }
       if (full) for (const next of sequelsOf(full)) queue.push(next);
       else missing.push(n.id);
     }
-    return { available, upcoming, missing };
+    return { available: seasons + movies, seasons, movies, upcoming, missing };
+  }
+
+  /* ---------- card helpers (pure, unit tested) ---------- */
+
+  const countWord = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+  /**
+   * Chips for a card, always in the order: episodes, seasons, movie, announced.
+   * A chip only exists when its count is above zero.
+   */
+  function getChips(item) {
+    let eps = 0;
+    let seasons = 0;
+    let movies = 0;
+    let announced = false;
+    if (item.kind === 'episodes') {
+      eps = item.newEps || 0;
+      seasons = item.laterSeasons || 0;
+      movies = item.laterMovies || 0;
+      announced = (item.laterSoon || 0) > 0;
+    } else if (item.kind === 'seasons') {
+      for (const s of item.seasons || []) { if (s.media.format === 'MOVIE') movies++; else seasons++; }
+      announced = ((item.upcoming || []).length) > 0;
+    } else if (item.kind === 'announced') {
+      announced = true;
+    }
+    const chips = [];
+    if (eps > 0) chips.push({ type: 'eps', count: eps, text: countWord(eps, 'new episode', 'new episodes') });
+    if (seasons > 0) chips.push({ type: 'sea', count: seasons, text: countWord(seasons, 'new season', 'new seasons') });
+    if (movies > 0) chips.push({ type: 'mov', count: movies, text: movies === 1 ? 'New movie' : `${movies} new movies` });
+    if (announced) chips.push({ type: 'ann', count: 1, text: 'Announced' });
+    return chips;
+  }
+
+  /**
+   * Progress bar segments, sized by flex value: watched | aired but unwatched | not aired yet.
+   * Empty list means "no bar" (announced, nothing aired).
+   */
+  function getProgressSegments(item) {
+    if (item.kind === 'seasons') return [{ kind: 'watched', flex: 1 }];
+    if (item.kind !== 'episodes') return [];
+    const watched = Math.max(0, item.progress || 0);
+    const fresh = Math.max(0, item.newEps || 0);
+    const unaired = item.total ? Math.max(0, item.total - Math.max(item.aired || 0, 0)) : 0;
+    const segs = [];
+    if (watched > 0) segs.push({ kind: 'watched', flex: watched });
+    if (fresh > 0) segs.push({ kind: 'new', flex: fresh });
+    if (unaired > 0) segs.push({ kind: 'unaired', flex: unaired });
+    return segs;
+  }
+
+  /** Text under the bar: { lead, highlight } where highlight is the "N to catch up" part. */
+  function getStatus(item) {
+    if (item.kind !== 'episodes') return { lead: '', highlight: '' };
+    if (!item.progress) {
+      return { lead: `Not started \u00b7 ${item.aired} aired${item.total ? ' of ' + item.total : ''}`, highlight: '' };
+    }
+    const more = item.total && item.total > item.aired ? ` (${item.total} total)` : '';
+    return {
+      lead: `Ep ${item.progress} of ${item.aired} aired${more}`,
+      highlight: item.newEps > 0 ? `${item.newEps} to catch up` : '',
+    };
   }
 
   /** Turn chains into display items: franchises with new seasons, and announced-only ones. */
@@ -324,6 +388,6 @@
 
   return {
     airedCount, startTs, classify, epsOf, sequelsOf, episodeItems, caughtUpCount,
-    expandChains, laterSeasons, seasonItems, sortItems, filterByGenres, genreCounts, pickTitle, mainMedia, nextUp,
+    expandChains, laterSeasons, getChips, getProgressSegments, getStatus, seasonItems, sortItems, filterByGenres, genreCounts, pickTitle, mainMedia, nextUp,
   };
 });
