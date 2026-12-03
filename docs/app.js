@@ -290,16 +290,13 @@
   const rankMark = (pick) => (pick ? `<span class="rank">${pick.rank}</span>` : '');
   const whyLine = (pick) => (pick ? `<div class="why">${esc(pick.why)} &middot; &asymp; ${esc(fmtMinutes(pick.minutes))}</div>` : '');
 
-  // Second badge on an episode card: later seasons of the show, styled like the New seasons tab badges.
-  function laterBadge(it) {
+  // Small season pill in the info row of an episode card (same colour language as the New seasons badge).
+  function laterPill(it) {
     const a = it.laterAvail || 0;
     const u = it.laterSoon || 0;
     if (!a && !u) return '';
-    if (a) {
-      const word = a === 1 ? 'new season' : 'new seasons';
-      return `<div class="badge seasons" title="Later seasons of this show are out"><b>${a}</b><small>${word}</small></div>`;
-    }
-    return `<div class="badge seasons dim" title="A later season is announced"><b>${u}</b><small>announced</small></div>`;
+    if (a) return `<span class="pill seasons" title="Later seasons of this show are out">+${a} ${a === 1 ? 'season' : 'seasons'}</span>`;
+    return `<span class="pill seasons dim" title="A later season is announced">${u} announced</span>`;
   }
 
   function episodeCard(it, pick) {
@@ -318,6 +315,7 @@
           <span>${esc(seasonLabel(m))}</span>
           ${it.airing ? '<span class="live">Airing</span>' : ''}
           ${it.status === 'PAUSED' ? '<span class="tag">Paused</span>' : ''}
+          ${laterPill(it)}
         </div>
         ${whyLine(pick)}
         <div class="bar" title="Watched ${it.progress}, new ${it.newEps}">
@@ -325,10 +323,7 @@
         </div>
         <div class="plabel">You're on ep <b>${it.progress}</b> &middot; ${it.aired} aired${it.total ? ' of ' + it.total : ''}${next ? ' &middot; ' + esc(next) : ''}</div>
       </div>
-      <div class="badges">
-        <div class="badge eps"><b>+${it.newEps}</b><small>${it.newEps === 1 ? 'new ep' : 'new eps'}</small></div>
-        ${laterBadge(it)}
-      </div>
+      <div class="badge eps"><b>+${it.newEps}</b><small>${it.newEps === 1 ? 'new ep' : 'new eps'}</small></div>
     </article>`;
   }
 
