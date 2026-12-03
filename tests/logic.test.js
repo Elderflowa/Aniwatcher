@@ -27,6 +27,11 @@ const entry = (status, progress, m) => ({ status, progress, media: m });
   assert.equal(items.find((i) => i.media.id === airing.id).newEps, 4); // aired 7, seen 3
   assert.equal(items.find((i) => i.media.id === done.id).newEps, 7);
   assert.equal(C.caughtUpCount([entry('CURRENT', 5, caught)]), 1);
+
+  // your rating is carried through for Next Up
+  const rated = C.episodeItems([{ status: 'CURRENT', progress: 1, score: 7.5, media: airing }]);
+  assert.equal(rated[0].score, 7.5);
+  assert.equal(items[0].score, 0);
 }
 
 // --- sequel chains ---
@@ -87,10 +92,53 @@ const entry = (status, progress, m) => ({ status, progress, media: m });
   const d = mk(false, 4000, ['Comedy'], 9);
   assert.deepEqual(C.sortItems([a, b, c, d], 'recent').map((x) => x.startTs), [2000, 1000, 4000, 3000]);
   assert.deepEqual(C.sortItems([a, b, c, d], 'most').map((x) => x.weight), [9, 5, 2, 1]);
+  assert.deepEqual(C.sortItems([a, b, c, d], 'least').map((x) => x.weight), [1, 2, 5, 9]);
   assert.equal(C.filterByGenres([a, b, c, d], new Set()).length, 4);
   assert.equal(C.filterByGenres([a, b, c, d], new Set(['Comedy'])).length, 2);
   assert.equal(C.filterByGenres([a, b, c, d], new Set(['Comedy', 'Drama'])).length, 3);
   assert.deepEqual(C.genreCounts([a, b, c, d])[0], ['Action', 2]);
+}
+
+// --- next up ---
+{
+  const NOW = Date.UTC(2026, 6, 17);
+  const ep = (b, o = {}) => ({
+    kind: 'episodes', media: media({}), newEps: b, weight: b, progress: 10, score: 0, airing: false, genres: ['Action'], ...o,
+  });
+
+  // long backlogs are left out when there are enough shorter picks
+  const many = [ep(2, { airing: true, score: 9 }), ep(5), ep(8), ep(12), ep(20), ep(100)];
+  const picks = C.nextUp(many, { now: NOW });
+  assert.equal(picks.length, 5);
+  assert.ok(picks.every((p) => p.backlog <= 26));
+  assert.equal(picks[0].backlog, 2); // airing + rated + tiny backlog
+  assert.deepEqual(picks.map((p) => p.rank), [1, 2, 3, 4, 5]);
+  assert.equal(picks[0].minutes, 48);
+  assert.match(picks[0].why, /Quick win/);
+
+  // the cap relaxes (to double) when there aren't enough short ones, but never past that
+  const few = C.nextUp([ep(3), ep(40), ep(80)], { now: NOW });
+  assert.deepEqual(few.map((p) => p.backlog).sort((a, b) => a - b), [3, 40]);
+
+  // genre variety: the second action show drops behind a drama of similar score
+  const a1 = ep(2, { airing: true, score: 8, genres: ['Action'] });
+  const a2 = ep(3, { airing: true, score: 8, genres: ['Action'] });
+  const d1 = ep(4, { airing: true, score: 8, genres: ['Drama'] });
+  assert.deepEqual(C.nextUp([a1, a2, d1], { now: NOW }).map((p) => p.item), [a1, d1, a2]);
+
+  // season items work too (backlog = aired episodes of the new seasons)
+  const prev = media({ startDate: { year: 2024, month: 1, day: 1 }, episodes: 12 });
+  const fresh = media({ status: 'FINISHED', episodes: 12 });
+  const fromEntry = { ...entry('COMPLETED', 12, prev), score: 9 };
+  const si = C.seasonItems([{ from: prev, fromEntry, seasons: [{ media: fresh, planned: false }] }]).seasons;
+  const sp = C.nextUp(si, { now: NOW });
+  assert.equal(sp.length, 1);
+  assert.equal(sp[0].backlog, 12);
+  assert.equal(typeof sp[0].why, 'string');
+
+  // nothing to watch, nothing recommended; upcoming/announced items are ignored
+  assert.deepEqual(C.nextUp([], { now: NOW }), []);
+  assert.deepEqual(C.nextUp([{ kind: 'announced', genres: [] }], { now: NOW }), []);
 }
 
 console.log('all logic tests passed');
