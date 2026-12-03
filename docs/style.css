@@ -188,6 +188,11 @@ main h2 { font: 700 1.2rem/1.3 var(--round); color: var(--muted); margin: 44px 0
 .badge small { font-size: .68rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); text-align: center; line-height: 1.15; }
 .badge.eps b { color: var(--eps); }
 .badge.seasons b { color: var(--seasons); }
+.badge.dim { opacity: .55; }
+/* episode cards can carry two badges (new eps + later seasons) stacked on the right */
+.badges { position: absolute; top: 14px; right: 14px; width: 62px; display: flex; flex-direction: column; gap: 12px; }
+.badges .badge { position: static; }
+.card:has(.badges .badge + .badge) { min-height: 196px; }
 
 /* progress: watched | new | not aired yet */
 .bar { height: 6px; border-radius: 99px; background: var(--panel-2); overflow: hidden; display: flex; margin-top: 8px; }
@@ -211,4 +216,3 @@ main h2 { font: 700 1.2rem/1.3 var(--round); color: var(--muted); margin: 44px 0
 .more[open] summary { margin-bottom: 6px; }
 .soon { font-size: .82em; color: var(--muted); margin-top: 6px; }
 
-.later { font-size: .85em; color: var(--accent); margin-top: 4px; }

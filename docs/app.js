@@ -290,14 +290,16 @@
   const rankMark = (pick) => (pick ? `<span class="rank">${pick.rank}</span>` : '');
   const whyLine = (pick) => (pick ? `<div class="why">${esc(pick.why)} &middot; &asymp; ${esc(fmtMinutes(pick.minutes))}</div>` : '');
 
-  function laterLine(it) {
+  // Second badge on an episode card: later seasons of the show, styled like the New seasons tab badges.
+  function laterBadge(it) {
     const a = it.laterAvail || 0;
     const u = it.laterSoon || 0;
     if (!a && !u) return '';
-    const parts = [];
-    if (a) parts.push(`${a} later ${a === 1 ? 'season' : 'seasons'} out`);
-    if (u) parts.push(`${u} announced`);
-    return `<div class="later">${esc(parts.join(' \u00b7 '))}</div>`;
+    if (a) {
+      const word = a === 1 ? 'new season' : 'new seasons';
+      return `<div class="badge seasons" title="Later seasons of this show are out"><b>${a}</b><small>${word}</small></div>`;
+    }
+    return `<div class="badge seasons dim" title="A later season is announced"><b>${u}</b><small>announced</small></div>`;
   }
 
   function episodeCard(it, pick) {
@@ -322,9 +324,11 @@
           <span class="seen" style="width:${seen.toFixed(1)}%"></span><span class="fresh" style="width:${fresh.toFixed(1)}%"></span>
         </div>
         <div class="plabel">You're on ep <b>${it.progress}</b> &middot; ${it.aired} aired${it.total ? ' of ' + it.total : ''}${next ? ' &middot; ' + esc(next) : ''}</div>
-        ${laterLine(it)}
       </div>
-      <div class="badge eps"><b>+${it.newEps}</b><small>${it.newEps === 1 ? 'new ep' : 'new eps'}</small></div>
+      <div class="badges">
+        <div class="badge eps"><b>+${it.newEps}</b><small>${it.newEps === 1 ? 'new ep' : 'new eps'}</small></div>
+        ${laterBadge(it)}
+      </div>
     </article>`;
   }
 
