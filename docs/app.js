@@ -22,7 +22,7 @@
     entries: [],
     nodeMap: {},
     fetchedAt: 0,
-    view: 'all', // all | episodes | seasons
+    view: 'all', // all | next | episodes | seasons
     sort: localStorage.getItem(K.sort) || 'recent',
     lang: localStorage.getItem(K.lang) || 'romaji',
     genres: new Set(),
@@ -46,7 +46,7 @@
     query ($userId: Int, $chunk: Int) {
       MediaListCollection(userId: $userId, type: ANIME, chunk: $chunk, perChunk: 100, forceSingleCompletedList: true) {
         hasNextChunk
-        lists { entries { status progress media { ${MEDIA_FIELDS} ${RELATIONS} } } }
+        lists { entries { status progress score(format: POINT_10_DECIMAL) media { ${MEDIA_FIELDS} ${RELATIONS} } } }
       }
     }`;
   const NODES_Q = `
@@ -99,7 +99,7 @@
       const col = (await gql(LIST_Q, { userId, chunk }, token)).MediaListCollection;
       for (const l of col.lists) {
         for (const e of l.entries) {
-          if (!byId.has(e.media.id)) byId.set(e.media.id, { status: e.status, progress: e.progress, media: slim(e.media) });
+          if (!byId.has(e.media.id)) byId.set(e.media.id, { status: e.status, progress: e.progress, score: e.score, media: slim(e.media) });
         }
       }
       more = col.hasNextChunk;
@@ -197,6 +197,7 @@
       announced,
       caughtUp: CatchUp.caughtUpCount(state.entries),
       totalNewEps: episodes.reduce((s, i) => s + i.newEps, 0),
+      totalNewSeasons: seasons.reduce((s, i) => s + i.count, 0),
     };
   }
 
@@ -216,17 +217,40 @@
     el.classList.remove('hidden');
   }
 
+  const CHEVRON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+
   function renderUser() {
     const u = state.user;
-    $('#user').innerHTML = `<a href="${esc(u.siteUrl)}" target="_blank" rel="noopener">
-      ${u.avatar && u.avatar.medium ? `<img src="${esc(u.avatar.medium)}" alt="">` : ''}<span>${esc(u.name)}</span></a>`;
+    $('#user').innerHTML =
+      `<button id="user-btn" class="btn ghost user-btn" type="button" aria-haspopup="menu" aria-expanded="false">
+        ${u.avatar && u.avatar.medium ? `<img src="${esc(u.avatar.medium)}" alt="">` : ''}<span>${esc(u.name)}</span>${CHEVRON}
+      </button>
+      <div id="user-menu" class="menu hidden" role="menu">
+        <a role="menuitem" href="${esc(u.siteUrl)}" target="_blank" rel="noopener">AniList profile</a>
+        <button id="logout" role="menuitem" type="button">Log out</button>
+      </div>`;
   }
 
-  // Only these genres get a toggle (edit this list to change them).
+  function toggleMenu(open) {
+    const menu = $('#user-menu');
+    const btn = $('#user-btn');
+    if (!menu || !btn) return;
+    const show = open === undefined ? menu.classList.contains('hidden') : open;
+    menu.classList.toggle('hidden', !show);
+    btn.setAttribute('aria-expanded', String(show));
+  }
+
+  // Only these genres get an option (edit this list to change them).
   const MAIN_GENRES = ['Action', 'Comedy', 'Drama', 'Fantasy', 'Romance'];
   const FORMAT_LABEL = { TV: 'TV', TV_SHORT: 'Short', MOVIE: 'Movie', OVA: 'OVA', ONA: 'ONA' };
   const title = (m) => CatchUp.pickTitle(m.title, state.lang);
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const clock = (ts) => new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const fmtMinutes = (m) => {
+    const h = Math.floor(m / 60);
+    const r = m % 60;
+    return h ? `${h}h${r ? ' ' + r + 'm' : ''}` : `${r}m`;
+  };
 
   function seasonLabel(m) {
     if (m.season && m.seasonYear) return m.season[0] + m.season.slice(1).toLowerCase() + ' ' + m.seasonYear;
@@ -251,13 +275,18 @@
       ${c.large ? `<img loading="lazy" src="${esc(c.large)}" alt="">` : ''}</a>`;
   }
 
-  function episodeCard(it) {
+  // Next Up extras: rank marker + why it was picked + rough time to catch up
+  const rankMark = (pick) => (pick ? `<span class="rank">${pick.rank}</span>` : '');
+  const whyLine = (pick) => (pick ? `<div class="why">${esc(pick.why)} &middot; &asymp; ${esc(fmtMinutes(pick.minutes))}</div>` : '');
+
+  function episodeCard(it, pick) {
     const m = it.media;
     const denom = Math.max(it.total || 0, it.aired, 1);
     const seen = (it.progress / denom) * 100;
     const fresh = (it.newEps / denom) * 100;
     const next = it.airing ? nextIn(m) : '';
     return `<article class="card ${it.airing ? 'is-airing' : ''}">
+      ${rankMark(pick)}
       ${cover(m)}
       <div class="body">
         <h3><a href="${esc(m.siteUrl)}" target="_blank" rel="noopener">${esc(title(m))}</a></h3>
@@ -267,6 +296,7 @@
           ${it.airing ? '<span class="live">Airing</span>' : ''}
           ${it.status === 'PAUSED' ? '<span class="tag">Paused</span>' : ''}
         </div>
+        ${whyLine(pick)}
         <div class="bar" title="Watched ${it.progress}, new ${it.newEps}">
           <span class="seen" style="width:${seen.toFixed(1)}%"></span><span class="fresh" style="width:${fresh.toFixed(1)}%"></span>
         </div>
@@ -295,7 +325,7 @@
     </li>`;
   }
 
-  function seasonCard(it) {
+  function seasonCard(it, pick) {
     const allMovies = it.seasons.every((s) => s.media.format === 'MOVIE');
     const noun = allMovies ? ['new movie', 'new movies'] : ['new season', 'new seasons'];
     const fe = it.fromEntry;
@@ -305,10 +335,12 @@
       : '';
     const details = `<details class="more"><summary>Expand for details</summary><ul class="seasons">${lines.join('')}</ul>${upcoming}</details>`;
     return `<article class="card ${it.airing ? 'is-airing' : ''}">
+      ${rankMark(pick)}
       ${cover(it.from)}
       <div class="body">
         <h3><a href="${esc(it.from.siteUrl)}" target="_blank" rel="noopener">${esc(title(it.from))}</a></h3>
         <div class="meta"><span>You finished this${fe && fe.progress ? ' &middot; ' + fe.progress + ' eps' : ''}</span>${it.airing ? '<span class="live">Airing</span>' : ''}</div>
+        ${whyLine(pick)}
         ${details}
       </div>
       <div class="badge seasons"><b>${it.count}</b><small>${noun[it.count === 1 ? 0 : 1]}</small></div>
@@ -334,10 +366,24 @@
     renderGenres(CatchUp.genreCounts(all));
 
     $('#summary').innerHTML =
-      `<b>${c.totalNewEps}</b> new episodes across <b>${plural(c.episodes.length, 'show', 'shows')}</b>, ` +
-      `and new seasons waiting in <b>${plural(c.seasons.length, 'franchise', 'franchises')}</b>.` +
-      (c.caughtUp ? ` ${c.caughtUp} more are caught up.` : '') +
-      (state.fetchedAt ? ` <span class="muted">Updated ${new Date(state.fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.</span>` : '');
+      `<b>${c.totalNewEps}</b> new ${c.totalNewEps === 1 ? 'episode' : 'episodes'} and ` +
+      `<b>${c.totalNewSeasons}</b> new ${c.totalNewSeasons === 1 ? 'season' : 'seasons'}.` +
+      (state.fetchedAt ? ` <span class="muted">Updated ${clock(state.fetchedAt)}</span>` : '');
+
+    const isNext = state.view === 'next';
+    $('#sort').classList.toggle('hidden', isNext);
+    $('#genre').classList.toggle('hidden', isNext);
+    $('#next-note').classList.toggle('hidden', !isNext);
+    fitSelects();
+
+    if (isNext) {
+      const picks = CatchUp.nextUp([...c.episodes, ...c.seasons]);
+      $('#list').innerHTML = picks.length
+        ? picks.map((p) => (p.item.kind === 'episodes' ? episodeCard(p.item, p) : seasonCard(p.item, p))).join('')
+        : `<p class="empty">Nothing to jump into, you're all up to date.</p>`;
+      $('#soon').classList.add('hidden');
+      return;
+    }
 
     const sel = state.genres;
     const pick = (items) => CatchUp.sortItems(CatchUp.filterByGenres(items, sel), state.sort, state.lang);
@@ -357,19 +403,35 @@
   function renderGenres(counts) {
     const have = new Map(counts);
     const shown = MAIN_GENRES.filter((g) => have.has(g));
-    // Drop selected genres that no longer exist
+    // Drop a selected genre that no longer exists
     for (const g of [...state.genres]) if (!shown.includes(g)) state.genres.delete(g);
-    const none = state.genres.size === 0;
-    $('#genres').innerHTML =
-      `<button class="chip ${none ? 'on' : ''}" data-genre="">All</button>` +
-      shown.map((g) => `<button class="chip ${state.genres.has(g) ? 'on' : ''}" data-genre="${esc(g)}">${esc(g)} <small>${have.get(g)}</small></button>`).join('');
+    const cur = [...state.genres][0] || '';
+    $('#genre').innerHTML =
+      '<option value="">All genres</option>' +
+      shown.map((g) => `<option value="${esc(g)}"${g === cur ? ' selected' : ''}>${esc(g)} (${have.get(g)})</option>`).join('');
+  }
+
+  /** Native selects reserve room for their longest option; size each one to what's selected instead. */
+  const measure = document.createElement('canvas').getContext('2d');
+  function fitSelects() {
+    document.querySelectorAll('.pickers select').forEach((sel) => {
+      const o = sel.options[sel.selectedIndex];
+      if (!o) return;
+      const cs = getComputedStyle(sel);
+      measure.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      sel.style.width = Math.ceil(measure.measureText(o.text).width) + 46 + 'px';
+    });
   }
 
   /* ---------- Theme ---------- */
 
+  const ICON = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const SUN = ICON('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>');
+  const MOON = ICON('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>');
+
   function paintTheme() {
     const b = $('#theme');
-    if (b) b.textContent = document.documentElement.dataset.theme === 'light' ? '\u263E' : '\u2600';
+    if (b) b.innerHTML = document.documentElement.dataset.theme === 'light' ? MOON : SUN;
   }
 
   function toggleTheme() {
@@ -413,13 +475,9 @@
   }
 
   function bind() {
-    $('#genres').addEventListener('click', (ev) => {
-      const b = ev.target.closest('.chip');
-      if (!b) return;
-      const g = b.dataset.genre;
-      const same = state.genres.has(g);
+    $('#genre').addEventListener('change', (e) => {
       state.genres.clear();
-      if (g && !same) state.genres.add(g); // one genre at a time, click again to clear
+      if (e.target.value) state.genres.add(e.target.value); // one genre at a time
       render();
     });
     $('#views').addEventListener('click', (ev) => {
@@ -435,7 +493,14 @@
     $('#lang').addEventListener('change', (e) => { state.lang = e.target.value; localStorage.setItem(K.lang, state.lang); render(); });
     $('#theme').addEventListener('click', toggleTheme);
     $('#refresh').addEventListener('click', () => refresh(true));
-    $('#logout').addEventListener('click', () => { logout(); location.reload(); });
+
+    // profile menu (its contents are rendered after login, so delegate)
+    $('#user').addEventListener('click', (ev) => {
+      if (ev.target.closest('#user-btn')) { ev.stopPropagation(); toggleMenu(); return; }
+      if (ev.target.closest('#logout')) { logout(); location.reload(); }
+    });
+    document.addEventListener('click', () => toggleMenu(false));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleMenu(false); });
   }
 
   async function boot() {

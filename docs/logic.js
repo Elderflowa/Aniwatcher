@@ -71,6 +71,7 @@
         media: m,
         status: e.status,
         progress,
+        score: e.score || 0,
         aired,
         total: m.episodes,
         newEps,
@@ -183,6 +184,8 @@
     const a = items.slice();
     if (mode === 'most') {
       a.sort((x, y) => y.weight - x.weight || y.startTs - x.startTs);
+    } else if (mode === 'least') {
+      a.sort((x, y) => x.weight - y.weight || y.startTs - x.startTs);
     } else if (mode === 'title') {
       a.sort((x, y) => pickTitle(mainMedia(x).title, lang).localeCompare(pickTitle(mainMedia(y).title, lang)));
     } else {
@@ -203,8 +206,94 @@
     return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   }
 
+  /* ---------- Next Up: a short list of what to watch first ----------
+   * score = .35*Quick + .25*Taste + .20*Fresh + .20*Urgency, then a small genre-variety penalty.
+   *  Quick   1 - backlog/cap          fewer unseen episodes = easier to start
+   *  Taste   your rating / 10         (no rating: how far you stuck with it, log scale)
+   *  Fresh   1 within a year of finishing the last season, fading to 0 at four years
+   *  Urgency 1 if airing, else 0.3    an airing backlog grows every week
+   * Anything over `cap` episodes (about two cours) is left out unless there aren't enough picks. */
+  const NEXT = { count: 5, cap: 26, minPerEp: 24, weights: { quick: 0.35, taste: 0.25, fresh: 0.2, urgency: 0.2 } };
+  const YEAR_MS = 365.25 * 86400000;
+
+  function backlogOf(item) {
+    return item.kind === 'episodes' ? item.newEps : item.weight;
+  }
+
+  /** Years since you finished what came before. Mid-show = 0. Unknown dates count as "a couple of years". */
+  function yearsSince(item, nowMs) {
+    if (item.kind === 'episodes') return 0;
+    const start = startTs(item.from);
+    if (!start) return 2;
+    const end = start + ((item.from && item.from.episodes) || 12) * 7 * 86400000;
+    return Math.max(0, (nowMs - end) / YEAR_MS);
+  }
+
+  function freshness(years) {
+    return years <= 1 ? 1 : Math.max(0, 1 - (years - 1) / 3);
+  }
+
+  /** 0..1: your own rating if you gave one, else how far you stuck with it. */
+  function tasteOf(item) {
+    const entry = item.kind === 'episodes' ? item : item.fromEntry || {};
+    const score = entry.score || 0;
+    if (score > 0) return { value: Math.min(1, score / 10), score };
+    return { value: Math.min(1, Math.log(1 + (entry.progress || 0)) / Math.log(151)), score: 0 };
+  }
+
+  function genreKey(item) {
+    return (item.genres && item.genres[0]) || '';
+  }
+
+  function whyText(p) {
+    const b = p.backlog;
+    switch (p.top) {
+      case 'quick': return b <= 3 ? `Quick win · ${b} ${b === 1 ? 'ep' : 'eps'} to go` : 'Short backlog';
+      case 'taste': return p.rating > 0 ? `You rated it ${p.rating}/10` : 'You clearly stuck with this one';
+      case 'fresh': return p.item.kind === 'episodes' ? "You're already mid-way through it" : 'Last season is still fresh in your head';
+      default: return 'Airing now · the backlog grows weekly';
+    }
+  }
+
+  /** items: episode + season items. Returns [{ rank, item, backlog, minutes, why }]. */
+  function nextUp(items, opts) {
+    const o = Object.assign({}, NEXT, opts || {});
+    const nowMs = o.now || Date.now();
+    const W = o.weights;
+    const all = items.filter((it) => (it.kind === 'episodes' || it.kind === 'seasons') && backlogOf(it) > 0);
+    let pool = all.filter((it) => backlogOf(it) <= o.cap);
+    if (pool.length < o.count) pool = all.filter((it) => backlogOf(it) <= o.cap * 2);
+
+    const scored = pool.map((item) => {
+      const b = backlogOf(item);
+      const t = tasteOf(item);
+      const parts = {
+        quick: W.quick * (1 - Math.min(b, o.cap) / o.cap),
+        taste: W.taste * t.value,
+        fresh: W.fresh * freshness(yearsSince(item, nowMs)),
+        urgency: W.urgency * (item.airing ? 1 : 0.3),
+      };
+      const base = parts.quick + parts.taste + parts.fresh + parts.urgency;
+      const top = Object.keys(parts).sort((a, c) => parts[c] - parts[a])[0];
+      return { item, backlog: b, minutes: b * o.minPerEp, base, adj: base, top, rating: t.score };
+    });
+
+    const picks = [];
+    const seen = {};
+    while (picks.length < o.count && scored.length) {
+      for (const s of scored) s.adj = s.base * Math.pow(0.9, seen[genreKey(s.item)] || 0);
+      scored.sort((a, b) => b.adj - a.adj || a.backlog - b.backlog);
+      const p = scored.shift();
+      seen[genreKey(p.item)] = (seen[genreKey(p.item)] || 0) + 1;
+      p.rank = picks.length + 1;
+      p.why = whyText(p);
+      picks.push(p);
+    }
+    return picks;
+  }
+
   return {
     airedCount, startTs, classify, epsOf, sequelsOf, episodeItems, caughtUpCount,
-    expandChains, seasonItems, sortItems, filterByGenres, genreCounts, pickTitle, mainMedia,
+    expandChains, seasonItems, sortItems, filterByGenres, genreCounts, pickTitle, mainMedia, nextUp,
   };
 });
