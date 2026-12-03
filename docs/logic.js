@@ -131,6 +131,36 @@
     return { chains, missing: [...missing] };
   }
 
+  /**
+   * Sequels that come after a show you're still watching/paused.
+   * Counts later seasons you haven't completed that are out (available) or announced (upcoming).
+   * `missing` = ids whose own sequels we haven't loaded yet (so the walk can go further).
+   */
+  function laterSeasons(entry, entries, nodeMap) {
+    const listMap = new Map(entries.map((e) => [e.media.id, e]));
+    const seen = new Set([entry.media.id]);
+    const missing = [];
+    let available = 0;
+    let upcoming = 0;
+    const queue = sequelsOf(entry.media).slice();
+    while (queue.length) {
+      const n = queue.shift();
+      if (seen.has(n.id)) continue;
+      seen.add(n.id);
+      const le = listMap.get(n.id);
+      const full = le ? le.media : (nodeMap && nodeMap[n.id]) || (n.relations ? n : null);
+      const done = le && le.status === 'COMPLETED';
+      if (!done) {
+        const c = classify(full || n);
+        if (c === 'available') available++;
+        else if (c === 'upcoming') upcoming++;
+      }
+      if (full) for (const next of sequelsOf(full)) queue.push(next);
+      else missing.push(n.id);
+    }
+    return { available, upcoming, missing };
+  }
+
   /** Turn chains into display items: franchises with new seasons, and announced-only ones. */
   function seasonItems(chains) {
     const seasons = [];
@@ -294,6 +324,6 @@
 
   return {
     airedCount, startTs, classify, epsOf, sequelsOf, episodeItems, caughtUpCount,
-    expandChains, seasonItems, sortItems, filterByGenres, genreCounts, pickTitle, mainMedia, nextUp,
+    expandChains, laterSeasons, seasonItems, sortItems, filterByGenres, genreCounts, pickTitle, mainMedia, nextUp,
   };
 });

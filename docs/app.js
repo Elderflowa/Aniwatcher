@@ -6,7 +6,7 @@
   const K = {
     token: 'catchup.token',
     exp: 'catchup.exp',
-    cache: 'catchup.cache',
+    cache: 'catchup.cache2',
     lang: 'catchup.lang',
     sort: 'catchup.sort',
     theme: 'catchup.theme',
@@ -110,7 +110,12 @@
     // Follow sequel chains: look up sequels that aren't on the list, then their sequels, etc.
     const nodeMap = {};
     for (let round = 1; round <= 8; round++) {
-      const todo = CatchUp.expandChains(entries, nodeMap).missing.filter((id) => !(id in nodeMap));
+      const need = new Set(CatchUp.expandChains(entries, nodeMap).missing);
+      for (const e of entries) {
+        if (e.status !== 'CURRENT' && e.status !== 'PAUSED') continue;
+        CatchUp.laterSeasons(e, entries, nodeMap).missing.forEach((id) => need.add(id));
+      }
+      const todo = [...need].filter((id) => !(id in nodeMap));
       if (!todo.length) break;
       setStatus(`Looking up sequels… (round ${round})`);
       for (let i = 0; i < todo.length; i += 50) {
@@ -189,6 +194,12 @@
 
   function compute() {
     const episodes = CatchUp.episodeItems(state.entries);
+    const entryById = new Map(state.entries.map((e) => [e.media.id, e]));
+    for (const it of episodes) {
+      const l = CatchUp.laterSeasons(entryById.get(it.media.id), state.entries, state.nodeMap);
+      it.laterAvail = l.available;
+      it.laterSoon = l.upcoming;
+    }
     const { chains } = CatchUp.expandChains(state.entries, state.nodeMap);
     const { seasons, announced } = CatchUp.seasonItems(chains);
     state.computed = {
@@ -279,6 +290,16 @@
   const rankMark = (pick) => (pick ? `<span class="rank">${pick.rank}</span>` : '');
   const whyLine = (pick) => (pick ? `<div class="why">${esc(pick.why)} &middot; &asymp; ${esc(fmtMinutes(pick.minutes))}</div>` : '');
 
+  function laterLine(it) {
+    const a = it.laterAvail || 0;
+    const u = it.laterSoon || 0;
+    if (!a && !u) return '';
+    const parts = [];
+    if (a) parts.push(`${a} later ${a === 1 ? 'season' : 'seasons'} out`);
+    if (u) parts.push(`${u} announced`);
+    return `<div class="later">${esc(parts.join(' \u00b7 '))}</div>`;
+  }
+
   function episodeCard(it, pick) {
     const m = it.media;
     const denom = Math.max(it.total || 0, it.aired, 1);
@@ -301,6 +322,7 @@
           <span class="seen" style="width:${seen.toFixed(1)}%"></span><span class="fresh" style="width:${fresh.toFixed(1)}%"></span>
         </div>
         <div class="plabel">You're on ep <b>${it.progress}</b> &middot; ${it.aired} aired${it.total ? ' of ' + it.total : ''}${next ? ' &middot; ' + esc(next) : ''}</div>
+        ${laterLine(it)}
       </div>
       <div class="badge eps"><b>+${it.newEps}</b><small>${it.newEps === 1 ? 'new ep' : 'new eps'}</small></div>
     </article>`;

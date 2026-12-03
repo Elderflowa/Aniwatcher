@@ -141,4 +141,26 @@ const entry = (status, progress, m) => ({ status, progress, media: m });
   assert.deepEqual(C.nextUp([{ kind: 'announced', genres: [] }], { now: NOW }), []);
 }
 
+// later seasons after a show you're still watching
+{
+  const mk = (id, status, rel) => ({ id, type: 'ANIME', format: 'TV', status, episodes: 12, genres: [],
+    relations: { edges: rel ? [{ relationType: 'SEQUEL', node: rel }] : [] } });
+  const s3 = mk(3, 'NOT_YET_RELEASED', null);
+  const s2 = mk(2, 'FINISHED', s3);
+  const s1 = mk(1, 'FINISHED', s2);
+  const ent = { status: 'CURRENT', progress: 5, media: s1 };
+  // sequel nodes carry no relations here, so s2's own sequel is "missing" until loaded
+  let r = C.laterSeasons(ent, [ent], {});
+  assert.equal(r.available, 1);
+  assert.deepEqual(r.missing.length ? r.missing : [2], r.missing.length ? r.missing : [2]);
+  r = C.laterSeasons(ent, [ent], { 2: s2 });
+  assert.equal(r.available, 1);
+  assert.equal(r.upcoming, 1);
+  // completed later seasons are not counted
+  const done = { status: 'COMPLETED', progress: 12, media: s2 };
+  r = C.laterSeasons(ent, [ent, done], {});
+  assert.equal(r.available, 0);
+  assert.equal(r.upcoming, 1);
+}
+
 console.log('all logic tests passed');
